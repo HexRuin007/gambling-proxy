@@ -1,0 +1,16 @@
+{
+  "name": "tt-wheel-proxy",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "wheel_proxy_server.js",
+  "scripts": {
+    "start": "node wheel_proxy_server.js"
+  },
+  "dependencies": {
+    "cors": "latest",
+    "express": "latest"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
