@@ -8,7 +8,7 @@ const app = express();
     Example:
     const TARGET_SERVER = "https://your-wheel-server.up.railway.app";
 */
-const TARGET_SERVER = process.env.TARGET_SERVER || "https://your-wheel-server.up.railway.app";
+const TARGET_SERVER = process.env.TARGET_SERVER || "https://gambling-backend-production.up.railway.app/";
 
 const PORT = process.env.PORT || 3000;
 
@@ -36,7 +36,7 @@ app.get("/health", (req, res) => {
 
 async function proxyRequest(req, res) {
     try {
-      const path = req.path.replace(/^\//, "");
+        const path = req.params[0] || "";
         const query = req.url.includes("?")
             ? req.url.substring(req.url.indexOf("?"))
             : "";
@@ -81,7 +81,7 @@ async function proxyRequest(req, res) {
     }
 }
 
-app.use("/proxy", proxyRequest);
+app.all("/proxy/*", proxyRequest);
 
 app.listen(PORT, () => {
     console.log(`TT Wheel Proxy running on port ${PORT}`);
