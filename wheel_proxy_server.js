@@ -36,7 +36,7 @@ app.get("/health", (req, res) => {
 
 async function proxyRequest(req, res) {
     try {
-        const path = req.params[0] || "";
+      const path = req.path.replace(/^\//, "");
         const query = req.url.includes("?")
             ? req.url.substring(req.url.indexOf("?"))
             : "";
@@ -81,7 +81,7 @@ async function proxyRequest(req, res) {
     }
 }
 
-app.all("/proxy/*", proxyRequest);
+app.use("/proxy", proxyRequest);
 
 app.listen(PORT, () => {
     console.log(`TT Wheel Proxy running on port ${PORT}`);
