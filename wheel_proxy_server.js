@@ -3,13 +3,8 @@ import cors from "cors";
 
 const app = express();
 
-/*
-    Put your REAL wheel server here.
-    Example:
-    const TARGET_SERVER = "https://your-wheel-server.up.railway.app";
-*/
-const TARGET_SERVER = process.env.TARGET_SERVER || "https://gambling-backend-production.up.railway.app/";
 
+const TARGET_SERVER = process.env.TARGET_SERVER || "https://your-wheel-server.up.railway.app";
 const PORT = process.env.PORT || 3000;
 
 app.use(cors({
@@ -26,7 +21,7 @@ app.get("/", (req, res) => {
         ok: true,
         service: "TT Wheel Proxy",
         target: TARGET_SERVER,
-        usage: "Use /proxy/ followed by your wheel server endpoint, for example /proxy/state or /proxy/spin"
+        usage: "Use /proxy followed by your wheel server endpoint, for example /proxy/state or /proxy/spin"
     });
 });
 
@@ -36,16 +31,26 @@ app.get("/health", (req, res) => {
 
 async function proxyRequest(req, res) {
     try {
-        const path = req.params[0] || "";
-        const query = req.url.includes("?")
-            ? req.url.substring(req.url.indexOf("?"))
-            : "";
+        if (!TARGET_SERVER || TARGET_SERVER.includes("your-wheel-server")) {
+            return res.status(500).json({
+                ok: false,
+                error: "TARGET_SERVER environment variable is not set correctly."
+            });
+        }
 
-        const targetUrl = `${TARGET_SERVER.replace(/\/$/, "")}/${path}${query}`;
+        // Express 5 compatible: app.use('/proxy', ...) strips /proxy from req.url.
+        // So /proxy/state becomes req.url === '/state'.
+        const targetBase = TARGET_SERVER.replace(/\/$/, "");
+        const targetPath = req.url.startsWith("/") ? req.url : "/" + req.url;
+        const targetUrl = targetBase + targetPath;
 
-        const headers = {
-            "Content-Type": req.headers["content-type"] || "application/json"
-        };
+        const headers = {};
+
+        if (req.headers["content-type"]) {
+            headers["Content-Type"] = req.headers["content-type"];
+        } else {
+            headers["Content-Type"] = "application/json";
+        }
 
         if (req.headers.authorization) {
             headers.Authorization = req.headers.authorization;
@@ -81,7 +86,9 @@ async function proxyRequest(req, res) {
     }
 }
 
-app.all("/proxy/*", proxyRequest);
+// IMPORTANT: Express 5 does not support app.all('/proxy/*').
+// This handles /proxy, /proxy/state, /proxy/spin, etc.
+app.use("/proxy", proxyRequest);
 
 app.listen(PORT, () => {
     console.log(`TT Wheel Proxy running on port ${PORT}`);
